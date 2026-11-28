@@ -211,7 +211,8 @@ void WindowedMode::WindowResize(POINT resolution)
         ShowWindow(window, SW_RESTORE);
         windowUpdating = false;
     }
-    windowMode = WindowMode::Windowed;
+    if (windowMode != WindowMode::BorderlessWindow)
+        windowMode = WindowMode::Windowed;
     windowSizeWindowed = resolution;
     WindowCalculateGeometry(true);
     SaveConfig();
@@ -233,7 +234,15 @@ void WindowedMode::WindowSetMode(WindowMode mode)
     SaveConfig();
 }
 
-// Alt+Enter: Windowed <-> Borderless
+// Ctrl+Enter: Windowed <-> Borderless Window
+void WindowedMode::WindowToggleStyle()
+{
+    if (IsIconic(window) || !HasFocus(window))
+        return;
+    WindowSetMode(windowMode == WindowMode::BorderlessWindow ? WindowMode::Windowed : WindowMode::BorderlessWindow);
+}
+
+// Alt+Enter: Windowed or Borderless Window <-> Borderless
 void WindowedMode::WindowToggleFullscreen()
 {
     if (IsIconic(window) || !HasFocus(window))
@@ -244,10 +253,13 @@ void WindowedMode::WindowToggleFullscreen()
         auto monitor = ::WindowStyle::MonitorRect(window);
         if (windowSizeWindowed.x <= 0 || ::WindowStyle::CoversMonitor(monitor, windowSizeWindowed.x, windowSizeWindowed.y))
             windowSizeWindowed = { 640, 480 };
-        WindowSetMode(WindowMode::Windowed);
+        WindowSetMode(windowModeBeforeBorderless);
     }
     else
+    {
+        windowModeBeforeBorderless = windowMode;
         WindowSetMode(WindowMode::Borderless);
+    }
 }
 void WindowedMode::WindowUpdateTitle()
 {
@@ -351,13 +363,18 @@ LRESULT APIENTRY WindowedMode::WindowProc(HWND wnd, UINT msg, WPARAM wParam, LPA
             if (!HasFocus(wnd))
                 return DefWindowProcA(wnd, msg, wParam, lParam); // bypass the game
             
-            // Alt+Enter and Ctrl+Enter: Windowed <-> Borderless
+            // Alt+Enter: Windowed <-> Borderless. Ctrl+Enter: Windowed <-> Borderless Window
             const bool alt = (lParam & (1L << 29)) != 0;
             const bool control = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
             if (wParam == VK_RETURN && (alt || control || inst->enterShortcutDown))
             {
                 if (!(lParam & (1L << 30)) && !inst->enterShortcutDown)
-                    inst->WindowToggleFullscreen();
+                {
+                    if (alt)
+                        inst->WindowToggleFullscreen();
+                    else
+                        inst->WindowToggleStyle();
+                }
                 inst->enterShortcutDown = true;
                 return 0;
             }
@@ -494,7 +511,7 @@ LRESULT APIENTRY WindowedMode::WindowProc(HWND wnd, UINT msg, WPARAM wParam, LPA
         // moved to a monitor of another scale: keep the client size, the game's resolution
         case WM_DPICHANGED:
         {
-            if (inst->windowMode != WindowMode::Windowed || IsZoomed(wnd))
+            if ((inst->windowMode != WindowMode::Windowed && inst->windowMode != WindowMode::BorderlessWindow) || IsZoomed(wnd))
                 return 0;
             auto suggested = reinterpret_cast<const RECT*>(lParam);
             auto frame = ::WindowStyle::FrameOf(inst->WindowStyle(), inst->WindowStyleEx(), HIWORD(wParam));
