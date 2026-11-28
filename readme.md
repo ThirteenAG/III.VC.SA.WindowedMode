@@ -28,7 +28,7 @@ FusionFixHub installs the plugin as an extra of the GTA III, Vice City and San A
 The game is DPI aware, so the picture isn't scaled or blurred at 125-300 % Windows scaling, and windows have square corners on Windows 11.
 
 ## Hotkeys
-* **Alt+Enter**: switches between Windowed and Borderless
+* **Alt+Enter**: switches between the window (Windowed or Borderless Window) and Borderless
 * **Ctrl+Enter**: switches between Windowed and Borderless Window
 
 The window can be resized to any size; the game's picture and aspect ratio follow it.

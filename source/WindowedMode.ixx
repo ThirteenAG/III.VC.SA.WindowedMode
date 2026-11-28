@@ -66,6 +66,7 @@ public:
     bool sizing = false;
     bool postEffectUpdatePending = false;
     WindowMode windowMode = WindowMode::Windowed;
+    WindowMode windowModeBeforeBorderless = WindowMode::Windowed; // the window Alt+Enter returns to
     bool enterShortcutDown = false;
 
     char windowTitle[64];

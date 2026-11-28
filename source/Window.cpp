@@ -242,7 +242,7 @@ void WindowedMode::WindowToggleStyle()
     WindowSetMode(windowMode == WindowMode::BorderlessWindow ? WindowMode::Windowed : WindowMode::BorderlessWindow);
 }
 
-// Alt+Enter: Windowed <-> Borderless
+// Alt+Enter: Windowed or Borderless Window <-> Borderless
 void WindowedMode::WindowToggleFullscreen()
 {
     if (IsIconic(window) || !HasFocus(window))
@@ -253,10 +253,13 @@ void WindowedMode::WindowToggleFullscreen()
         auto monitor = ::WindowStyle::MonitorRect(window);
         if (windowSizeWindowed.x <= 0 || ::WindowStyle::CoversMonitor(monitor, windowSizeWindowed.x, windowSizeWindowed.y))
             windowSizeWindowed = { 640, 480 };
-        WindowSetMode(WindowMode::Windowed);
+        WindowSetMode(windowModeBeforeBorderless);
     }
     else
+    {
+        windowModeBeforeBorderless = windowMode;
         WindowSetMode(WindowMode::Borderless);
+    }
 }
 void WindowedMode::WindowUpdateTitle()
 {
