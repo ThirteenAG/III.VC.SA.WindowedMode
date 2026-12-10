@@ -40,6 +40,7 @@ concurrency:
 
 permissions:
   contents: write
+  id-token: write      # GitHub Actions OIDC token: publishes the settings description to fusionfix.io
 
 jobs:
   build:
@@ -107,3 +108,20 @@ jobs:
         body: "[README](https://github.com/ThirteenAG/III.VC.SA.WindowedMode#readme)"
         tag: v${{ steps.versioning.outputs.version }}
         artifacts: data/III.VC.SA.WindowedMode.zip
+
+    # The settings description inside the plugin, published to fusionfix.io: release after Upload Release (the site
+    # checks the zip against the release's asset), dev on other runs on master. A refused upload only warns.
+    - name: Publish the settings description to fusionfix.io
+      if: |
+        github.repository == 'ThirteenAG/III.VC.SA.WindowedMode' && github.ref_name == 'master' &&
+        (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      continue-on-error: true
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        CHANNEL: ${{ github.event.inputs.release == 'true' && 'release' || 'dev' }}
+        TAG: v${{ steps.versioning.outputs.version }}
+      run: |
+        python -m pip install --quiet pefile==2024.8.26
+        $tags = if ($env:CHANNEL -eq 'release') { @('--tags', $env:TAG) } else { @() }
+        python .github/publish-settings.py --channel $env:CHANNEL --zips "data/III.VC.SA.WindowedMode.zip" --fixes III.VC.SA.WindowedMode @tags
